@@ -1,0 +1,91 @@
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>NovaFlare</title>
+    <link rel="stylesheet" href="https://unpkg.com/tailwindcss@2.2.19/dist/tailwind.min.css"/>
+    <link rel="stylesheet" href="../css/style.css">
+  </head>
+
+  <body>
+
+    <!-- NAVBAR -->
+    <nav class="navbar">
+      <div class="nav-left">
+        <button id="scrollBtn" class="scroll-btn" aria-label="Scroll down">↓</button>
+      </div>
+
+      <div class="nav-center">
+        <img src="../images/nova.png" class="logo" alt="Logo">
+      </div>
+
+      <div class="nav-right">
+        <a href="https://github.com/Locan9" target="_blank" class="contact-btn">Contact</a>
+      </div>
+    </nav>
+
+    <!-- SECTION 1 -->
+    <section class="section section1" id="section1">
+      <div class="content">
+        <img src="../images/novatext.png" class="hero-img" alt="Hero Image">
+      </div>
+    </section>
+
+    <!-- SECTION 2 -->
+    <section class="section section2" id="section2">
+      <div class="tool-box">
+
+        <!-- LEFT SIDE -->
+        <div class="tool-left">
+          <div class="left-content">
+
+            <h2>Tell NovaFlare what you have</h2>
+            <p>Enter clothes and colors.</p>
+
+            <!-- TEXT INPUT -->
+            <textarea id="userInput" placeholder="Enter one item per line
+
+Example:
+hoodie: black, white
+jeans: light blue, black
+tshirt: white, dark red"></textarea>
+
+            <!-- RULES BOX -->
+            <div class="rules-box">
+              <p><strong>Clothes:</strong></p>
+              <p class="rules-text">
+                tshirt, hoodie, casual shirt, light jacket, jeans, sweatpants, shorts, pants
+              </p>
+
+              <p><strong>Colors:</strong></p>
+              <p class="rules-text">
+                green, blue, yellow, red, orange, purple, brown, black, white, silver
+              </p>
+
+              <p class="rules-text">
+                👉 You must add <strong>light</strong> or <strong>dark</strong> before colors
+                (except black, white, silver)
+              </p>
+            </div>
+
+          </div>
+
+          <!-- BUTTON -->
+          <button class="generate-btn">Recommend</button>
+        </div>
+
+        <!-- RIGHT SIDE (RESULT) -->
+        <div class="tool-right">
+          <h2>Your Best Match</h2>
+
+          <div class="result-display" id="resultBox">
+            <p>No result yet</p>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <script src="../Js/script.js"></script>
+  </body>
+</html>
