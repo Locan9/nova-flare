@@ -54,12 +54,12 @@ const colorMatch = {
 
 function colorsMatch(c1, c2) {
   return (
-    (colorMatch[c1] && colorMatch[c1].includes(c2)) ||
-    (colorMatch[c2] && colorMatch[c2].includes(c1))
+    (colorMatch[c1].includes(c2)) ||
+    (colorMatch[c2].includes(c1))
   );
 }
 
-function parseWardrobeInput(text) {
+function parseWardrobeInput(text) { //breaks the input to be like python one 
   const ownedItems = [];
   const itemColors = {};
 
@@ -89,13 +89,13 @@ function parseWardrobeInput(text) {
   return { ownedItems, itemColors };
 }
 
-function findRecommendedOutfits(ownedItems) {
+function findRecommendedOutfits(ownedItems) { //python code to js code, outift matching logic
   return outfits.filter(outfit =>
     outfit.every(item => ownedItems.includes(item))
   );
 }
 
-function getColorCombinationsForOutfit(outfit, itemColors) {
+function getColorCombinationsForOutfit(outfit, itemColors) { //python color matching logic to js code
   const results = [];
 
   if (outfit.length === 2) {
@@ -185,7 +185,7 @@ function renderResults(recommendedOutfits, itemColors) {
   resultBox.innerHTML = html;
 }
 
-document.querySelector(".generate-btn").addEventListener("click", () => {
+document.querySelector(".generate-btn").addEventListener("click", () => { //main func wait for press then start
   const inputText = document.getElementById("userInput").value;
   const { ownedItems, itemColors } = parseWardrobeInput(inputText);
 
