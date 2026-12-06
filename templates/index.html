@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>NovaFlare</title>
+    <link rel="stylesheet" href="https://unpkg.com/tailwindcss@2.2.19/dist/tailwind.min.css"/>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <style>
+      .nav-links a { color: white; text-decoration: none; margin-left: 16px; font-weight: bold; }
+      .nav-links a:hover { color: #ffd700; }
+      .db-input {
+        width: 100%;
+        padding: 12px 16px;
+        margin: 8px 0;
+        border-radius: 14px;
+        border: 1px solid rgba(255,255,255,0.2);
+        background: rgba(255,255,255,0.08);
+        color: white;
+        box-sizing: border-box;
+        font-size: 15px;
+      }
+      .db-input::placeholder { color: rgba(255,255,255,0.45); }
+      .occasion-input {
+        padding: 7px 12px;
+        border-radius: 999px;
+        border: 1px solid rgba(255,255,255,0.25);
+        background: rgba(255,255,255,0.08);
+        color: white;
+        font-size: 13px;
+        width: 165px;
+        outline: none;
+      }
+      .occasion-input::placeholder { color: rgba(255,255,255,0.5); }
+      .save-outfit-btn {
+        padding: 8px 18px;
+        border-radius: 999px;
+        border: none;
+        font-size: 13px;
+        font-weight: 600;
+        color: white;
+        cursor: pointer;
+        background: linear-gradient(135deg, #ffd700, #ffb300, #7c3aed);
+        background-size: 200% 200%;
+        background-position: 100% 50%;
+        transition: 0.3s ease;
+      }
+      .save-outfit-btn:hover:not(:disabled) {
+        transform: scale(1.05);
+        box-shadow:
+          0 0 10px #ffd700,
+          0 0 20px #ffb300,
+          0 0 30px #7c3aed;
+      }
+      .save-outfit-btn:disabled {
+        background: #2f9e44;
+        cursor: default;
+      }
+    </style>
+  </head>
+
+  <body>
+
+    <!-- NAVBAR -->
+    <nav class="navbar">
+      <div class="nav-left nav-links" style="display: flex; align-items: center;">
+        <button id="scrollBtn" class="scroll-btn" aria-label="Scroll down">↓</button>
+        <a href="/">Home</a>
+        <a href="/search">Search</a>
+        <a href="/manage">Manage</a>
+      </div>
+
+      <div class="nav-center">
+        <img src="/static/images/nova.png" class="logo" alt="Logo">
+      </div>
+
+      <div class="nav-right">
+        <a href="https://github.com/Locan9" target="_blank" class="contact-btn">Contact</a>
+      </div>
+    </nav>
+
+    <!-- SECTION 1 -->
+    <section class="section section1" id="section1">
+      <div class="content">
+        <img src="/static/images/novatext.png" class="hero-img" alt="Hero Image">
+      </div>
+    </section>
+
+    <!-- SECTION 2 -->
+    <section class="section section2" id="section2">
+      <div class="tool-box">
+
+        <!-- LEFT SIDE: ADD ITEM TO DATABASE -->
+        <div class="tool-left">
+          <div class="left-content">
+            <h2>Add Clothing Item</h2>
+            <p>Add clothes to your wardrobe database to generate matches.</p>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+              {% for category, message in messages %}
+                <p style="color: {{ '#ff6b6b' if category == 'error' else '#51cf66' }}; font-weight: bold;">{{ message }}</p>
+              {% endfor %}
+            {% endwith %}
+
+            <form method="POST" action="/" id="addItemForm">
+              <input class="db-input" type="text" name="item_name" placeholder="Item (e.g. hoodie, jeans, tshirt)" required pattern="^[A-Za-z\s]+$" title="Letters only (numbers like 12345 are blocked)">
+              <input class="db-input" type="text" name="color" placeholder="Color (e.g. black, light blue)" required pattern="^[A-Za-z\s]+$" title="Letters only">
+              <input class="db-input" type="text" name="category" placeholder="Category (e.g. Top, Bottom)" required pattern="^[A-Za-z\s]+$" title="Letters only">
+              <button class="generate-btn" type="submit" style="width: 100%; margin-top: 14px;">Add & Match</button>
+            </form>
+
+            <!-- RULES BOX -->
+            <div class="rules-box">
+              <p><strong>Valid Clothes:</strong> tshirt, hoodie, casual shirt, light jacket, jeans, sweatpants, shorts, pants</p>
+              <p><strong>Valid Colors:</strong> add <strong>light</strong> or <strong>dark</strong> before green, blue, yellow, red, orange, purple, brown (or use black, white, silver)</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT SIDE: RECOMMENDATIONS & USER-TYPED OCCASION SAVE -->
+        <div class="tool-right">
+          <h2>Your Best Match</h2>
+
+          <div class="result-display" id="resultBox">
+            <p>No result yet</p>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <script>
+      window.DB_WARDROBE = JSON.parse('{{ items | tojson | safe }}');
+    </script>
+    <script src="/static/js/script.js"></script>
+  </body>
+</html>

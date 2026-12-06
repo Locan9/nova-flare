@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>NovaFlare - Search</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <style>
+    .nav-links a { color: white; text-decoration: none; margin: 0 12px; font-weight: bold; }
+    .nav-links a:hover { color: #ffd700; }
+    .db-input { width: 70%; padding: 10px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.08); color: white; }
+    table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 14px; }
+    th, td { padding: 10px; border-bottom: 1px solid rgba(255,255,255,0.15); text-align: left; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="nav-left nav-links">
+      <a href="/">Home</a>
+      <a href="/search">Search</a>
+      <a href="/manage">Manage</a>
+    </div>
+    <div class="nav-center"><img src="/static/images/nova.png" class="logo" alt="Logo"></div>
+    <div class="nav-right"><a href="https://github.com/Locan9" target="_blank" class="contact-btn">Contact</a></div>
+  </nav>
+
+  <section class="section section2">
+    <div class="tool-box" style="grid-template-columns: 1fr 1fr;">
+      <!-- Single Table Search -->
+      <div class="tool-left">
+        <h2>Single-Table Search</h2>
+        <p>Search <code>wardrobe_items</code></p>
+        <form method="GET" action="/search">
+          <input class="db-input" type="text" name="q_item" value="{{ q_item }}" placeholder="Search item or color...">
+          <button class="contact-btn" type="submit" style="border:none; cursor:pointer;">Search</button>
+        </form>
+        <table>
+          <tr><th>ID</th><th>Item</th><th>Color</th><th>Category</th></tr>
+          {% for row in single_results %}
+            <tr><td>{{ row.item_id }}</td><td>{{ row.item_name }}</td><td>{{ row.color }}</td><td>{{ row.category }}</td></tr>
+          {% endfor %}
+        </table>
+      </div>
+
+      <!-- Multi-Table JOIN Search -->
+      <div class="tool-right">
+        <h2>Multi-Table JOIN Search</h2>
+        <p>Joins <code>saved_outfits</code> + <code>wardrobe_items</code></p>
+        <form method="GET" action="/search">
+          <input class="db-input" type="text" name="q_join" value="{{ q_join }}" placeholder="Search outfit, occasion, item, or color...">
+          <button class="contact-btn" type="submit" style="border:none; cursor:pointer;">Join Search</button>
+        </form>
+        <table>
+          <tr><th>ID</th><th>Outfit Name</th><th>Occasion</th><th>Matched Pieces (with Colors)</th></tr>
+          {% for o in join_results %}
+            <tr>
+              <td>{{ o.outfit_id }}</td>
+              <td>{{ o.outfit_name }}</td>
+              <td>{{ o.occasion }}</td>
+              <td>{{ o.item1_name }} ({{ o.item1_color }}) + {{ o.item2_name }} ({{ o.item2_color }})</td>
+            </tr>
+          {% endfor %}
+        </table>
+      </div>
+    </div>
+  </section>
+</body>
+</html>
