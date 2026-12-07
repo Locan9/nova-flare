@@ -1,23 +1,39 @@
 import re
-import sqlite3
+import mysql.connector
 from flask import Flask, render_template, request, redirect, url_for, jsonify, flash
 
 app = Flask(__name__)
 app.secret_key = "novaflare-secret-key"
-DB_NAME = "novaflare.db"
+
+# Update password if your MySQL root user has one (XAMPP default is "")
+DB_CONFIG = {
+    "host": "localhost",
+    "user": "root",
+    "password": "Rajoob1212$",
+    "database": "novaflare_db",
+}
 
 
 def get_db():
-    conn = sqlite3.connect(DB_NAME)
-    conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA foreign_keys = ON;")
-    return conn
+    return mysql.connector.connect(**DB_CONFIG)
 
 
 def init_db():
-    with get_db() as conn:
-        with open("schema.sql", "r", encoding="utf-8") as f:
-            conn.executescript(f.read())
+    # Connect without database first to ensure novaflare_db exists
+    conn = mysql.connector.connect(
+        host=DB_CONFIG["host"],
+        user=DB_CONFIG["user"],
+        password=DB_CONFIG["password"],
+    )
+    cursor = conn.cursor()
+    with open("schema.sql", "r", encoding="utf-8") as f:
+        sql_commands = f.read().split(";")
+        for command in sql_commands:
+            if command.strip():
+                cursor.execute(command)
+    conn.commit()
+    cursor.close()
+    conn.close()
 
 
 def is_valid_text(text):
@@ -36,19 +52,25 @@ def index():
         if not (is_valid_text(item_name) and is_valid_text(color) and is_valid_text(category)):
             flash("Submission blocked! Use letters only (e.g., 'hoodie', not '12345') and fill all fields.", "error")
         else:
-            with get_db() as conn:
-                conn.execute(
-                    "INSERT INTO wardrobe_items (item_name, color, category) VALUES (?, ?, ?)",
-                    (item_name, color, category),
-                )
-                conn.commit()
+            conn = get_db()
+            cursor = conn.cursor()
+            cursor.execute(
+                "INSERT INTO wardrobe_items (item_name, color, category) VALUES (%s, %s, %s)",
+                (item_name, color, category),
+            )
+            conn.commit()
+            cursor.close()
+            conn.close()
             flash(f"Added '{item_name}' ({color}) to wardrobe!", "success")
 
         return redirect(url_for("index") + "#section2")
 
-    with get_db() as conn:
-        rows = conn.execute("SELECT * FROM wardrobe_items").fetchall()
-        items = [dict(row) for row in rows]
+    conn = get_db()
+    cursor = conn.cursor(dictionary=True)
+    cursor.execute("SELECT * FROM wardrobe_items")
+    items = cursor.fetchall()
+    cursor.close()
+    conn.close()
 
     return render_template("index.html", items=items)
 
@@ -69,12 +91,15 @@ def save_outfit():
     ):
         return jsonify({"ok": False, "error": "Invalid input! Occasion must be letters only and cannot be empty."}), 400
 
-    with get_db() as conn:
-        conn.execute(
-            "INSERT INTO saved_outfits (outfit_name, occasion, item1_id, item2_id) VALUES (?, ?, ?, ?)",
-            (outfit_name, occasion, item1_id, item2_id),
-        )
-        conn.commit()
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute(
+        "INSERT INTO saved_outfits (outfit_name, occasion, item1_id, item2_id) VALUES (%s, %s, %s, %s)",
+        (outfit_name, occasion, item1_id, item2_id),
+    )
+    conn.commit()
+    cursor.close()
+    conn.close()
     return jsonify({"ok": True})
 
 
@@ -83,31 +108,38 @@ def search():
     q_item = request.args.get("q_item", "").strip()
     q_join = request.args.get("q_join", "").strip()
 
-    with get_db() as conn:
-        single_results = conn.execute(
-            "SELECT * FROM wardrobe_items WHERE item_name LIKE ? OR color LIKE ?",
-            (f"%{q_item}%", f"%{q_item}%"),
-        ).fetchall()
+    conn = get_db()
+    cursor = conn.cursor(dictionary=True)
 
-        join_results = conn.execute(
-            """
-            SELECT o.outfit_id,
-                   o.outfit_name,
-                   o.occasion,
-                   i1.item_name AS item1_name,
-                   i1.color AS item1_color,
-                   i2.item_name AS item2_name,
-                   i2.color AS item2_color
-            FROM saved_outfits o
-            INNER JOIN wardrobe_items i1 ON o.item1_id = i1.item_id
-            INNER JOIN wardrobe_items i2 ON o.item2_id = i2.item_id
-            WHERE o.outfit_name LIKE ?
-               OR o.occasion LIKE ?
-               OR i1.item_name LIKE ? OR i1.color LIKE ?
-               OR i2.item_name LIKE ? OR i2.color LIKE ?
-            """,
-            (f"%{q_join}%", f"%{q_join}%", f"%{q_join}%", f"%{q_join}%", f"%{q_join}%", f"%{q_join}%"),
-        ).fetchall()
+    cursor.execute(
+        "SELECT * FROM wardrobe_items WHERE item_name LIKE %s OR color LIKE %s",
+        (f"%{q_item}%", f"%{q_item}%"),
+    )
+    single_results = cursor.fetchall()
+
+    cursor.execute(
+        """
+        SELECT o.outfit_id,
+               o.outfit_name,
+               o.occasion,
+               i1.item_name AS item1_name,
+               i1.color AS item1_color,
+               i2.item_name AS item2_name,
+               i2.color AS item2_color
+        FROM saved_outfits o
+        INNER JOIN wardrobe_items i1 ON o.item1_id = i1.item_id
+        INNER JOIN wardrobe_items i2 ON o.item2_id = i2.item_id
+        WHERE o.outfit_name LIKE %s
+           OR o.occasion LIKE %s
+           OR i1.item_name LIKE %s OR i1.color LIKE %s
+           OR i2.item_name LIKE %s OR i2.color LIKE %s
+        """,
+        (f"%{q_join}%", f"%{q_join}%", f"%{q_join}%", f"%{q_join}%", f"%{q_join}%", f"%{q_join}%"),
+    )
+    join_results = cursor.fetchall()
+
+    cursor.close()
+    conn.close()
 
     return render_template(
         "search.html",
@@ -121,22 +153,30 @@ def search():
 @app.route("/manage", methods=["GET"])
 def manage():
     error = request.args.get("error")
-    with get_db() as conn:
-        items = conn.execute("SELECT * FROM wardrobe_items").fetchall()
-        outfits = conn.execute(
-            """
-            SELECT o.outfit_id,
-                   o.outfit_name,
-                   o.occasion,
-                   i1.item_name AS item1_name,
-                   i1.color AS item1_color,
-                   i2.item_name AS item2_name,
-                   i2.color AS item2_color
-            FROM saved_outfits o
-            INNER JOIN wardrobe_items i1 ON o.item1_id = i1.item_id
-            INNER JOIN wardrobe_items i2 ON o.item2_id = i2.item_id
-            """
-        ).fetchall()
+    conn = get_db()
+    cursor = conn.cursor(dictionary=True)
+
+    cursor.execute("SELECT * FROM wardrobe_items")
+    items = cursor.fetchall()
+
+    cursor.execute(
+        """
+        SELECT o.outfit_id,
+               o.outfit_name,
+               o.occasion,
+               i1.item_name AS item1_name,
+               i1.color AS item1_color,
+               i2.item_name AS item2_name,
+               i2.color AS item2_color
+        FROM saved_outfits o
+        INNER JOIN wardrobe_items i1 ON o.item1_id = i1.item_id
+        INNER JOIN wardrobe_items i2 ON o.item2_id = i2.item_id
+        """
+    )
+    outfits = cursor.fetchall()
+
+    cursor.close()
+    conn.close()
     return render_template("manage.html", items=items, outfits=outfits, error=error)
 
 
@@ -149,20 +189,26 @@ def update_item(item_id):
     if not (is_valid_text(item_name) and is_valid_text(color) and is_valid_text(category)):
         return redirect(url_for("manage", error="Update blocked! Letters only, no empty fields."))
 
-    with get_db() as conn:
-        conn.execute(
-            "UPDATE wardrobe_items SET item_name = ?, color = ?, category = ? WHERE item_id = ?",
-            (item_name, color, category, item_id),
-        )
-        conn.commit()
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute(
+        "UPDATE wardrobe_items SET item_name = %s, color = %s, category = %s WHERE item_id = %s",
+        (item_name, color, category, item_id),
+    )
+    conn.commit()
+    cursor.close()
+    conn.close()
     return redirect(url_for("manage"))
 
 
 @app.route("/delete/<int:item_id>", methods=["POST"])
 def delete_item(item_id):
-    with get_db() as conn:
-        conn.execute("DELETE FROM wardrobe_items WHERE item_id = ?", (item_id,))
-        conn.commit()
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute("DELETE FROM wardrobe_items WHERE item_id = %s", (item_id,))
+    conn.commit()
+    cursor.close()
+    conn.close()
     return redirect(url_for("manage"))
 
 
